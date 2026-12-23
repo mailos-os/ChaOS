@@ -1,20 +1,20 @@
 {
-  "nome": "Aurora",
-  "descricao": "Identidade visual padrão do ChaOS - tons profundos de espaço com aurora azul e violeta.",
+  "nome": "Floresta",
+  "descricao": "Identidade visual padrão do ChaOS - verdes profundos inspirados em mata e natureza.",
   "cores": {
-    "fundo": "#070B18",
-    "fundo_secundario": "#0E1530",
-    "superficie": "#121A33",
-    "superficie_alta": "#1A2444",
-    "borda": "#2A3761",
-    "texto": "#E8ECFF",
-    "texto_suave": "#93A0C8",
-    "destaque": "#6C8CFF",
-    "destaque_secundario": "#C46CFF",
-    "sucesso": "#4ADE80",
-    "aviso": "#FBBF24",
-    "perigo": "#F87171",
-    "barra_tarefas": "#0A0F1E"
+    "fundo": "#061410",
+    "fundo_secundario": "#0A201A",
+    "superficie": "#0E2820",
+    "superficie_alta": "#14342A",
+    "borda": "#264E3E",
+    "texto": "#E6FAF0",
+    "texto_suave": "#8CB4A0",
+    "destaque": "#50DCA0",
+    "destaque_secundario": "#E6DC64",
+    "sucesso": "#5AE68C",
+    "aviso": "#F0C85A",
+    "perigo": "#F06E6E",
+    "barra_tarefas": "#081814"
   },
   "metricas": {
     "raio_janela": 12,
@@ -26,8 +26,8 @@
     "escala_fonte": 1
   },
   "papel_de_parede": {
-    "topo": "#0B1230",
-    "base": "#1B1140",
-    "brilho": "#2C3F8F"
+    "topo": "#081E18",
+    "base": "#143022",
+    "brilho": "#286E50"
   }
 }

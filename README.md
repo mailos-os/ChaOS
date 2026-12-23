@@ -4,7 +4,7 @@
 
 - **Nome:** ChaOS
 - **Codinome:** Mailos
-- **Versão:** v0.1 - Compilação 0.2.2026
+- **Versão:** v0.1 - Compilação 0.3.2026
 - **Arquitetura-alvo:** x86_64 (modo longo), inicialização por BIOS + VBE
 - **Idioma da interface:** português brasileiro
 
@@ -84,6 +84,7 @@ ChaOS/
 │   │   └── apps/            aplicativos
 │   ├── lib/                 texto, memória e formatação própria
 │   └── nucleo.c             inicialização do sistema
+├── bibliotecas/             bibliotecas do sistema (.bib) incluídas na ISO
 ├── configuracao/            identidade visual (JSON editável)
 ├── ferramentas/             geradores e teste automatizado da interface
 ├── scripts/                 compilação, execução, depuração e limpeza

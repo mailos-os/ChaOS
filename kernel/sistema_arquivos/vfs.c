@@ -62,6 +62,8 @@ int vfs_iniciar(void)
     vfs_criar_diretorio("/usuario");
     vfs_criar_diretorio("/usuario/notas");
 
+    vfs_criar_diretorio("/bibliotecas");
+
     criar_texto("/chaos-arranque.mailos",
                 "ChaOS - imagem de arranque El Torito (estagio 1 + estagio 2).\n");
     criar_texto("/boot.catalog",
@@ -70,6 +72,23 @@ int vfs_iniciar(void)
                 "Nucleo do ChaOS (kernel).\n");
     criar_texto("/chaos-interface.mailos",
                 "Espaco do usuario do ChaOS (interface), carregado pelo bootloader.\n");
+
+    criar_texto("/bibliotecas/texto.bib",
+                "Biblioteca do sistema ChaOS: texto (strings/memoria).\n");
+    criar_texto("/bibliotecas/formatar.bib",
+                "Biblioteca do sistema ChaOS: formatar (printf sem dependencias).\n");
+    criar_texto("/bibliotecas/arquitetura.bib",
+                "Biblioteca do sistema ChaOS: arquitetura x86_64 (GDT/IDT/PIC/PIT).\n");
+    criar_texto("/bibliotecas/drivers.bib",
+                "Biblioteca do sistema ChaOS: drivers (video/teclado/mouse/RTC/serial).\n");
+    criar_texto("/bibliotecas/memoria.bib",
+                "Biblioteca do sistema ChaOS: memoria (FPM/heap/paginacao).\n");
+    criar_texto("/bibliotecas/processos.bib",
+                "Biblioteca do sistema ChaOS: processos/escalonamento/troca de contexto.\n");
+    criar_texto("/bibliotecas/sistema_arquivos.bib",
+                "Biblioteca do sistema ChaOS: MAFS e VFS.\n");
+    criar_texto("/bibliotecas/syscall.bib",
+                "Biblioteca do sistema ChaOS: chamadas de sistema (int 0x80).\n");
 
     return 1;
 }

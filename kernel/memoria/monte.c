@@ -8,6 +8,7 @@
 #include "monte.h"
 #include "fpm.h"
 #include "../lib/texto.h"
+#include "../drivers/serial.h"
 
 #define ASSINATURA 0x4D4F4E54u /* "MONT" */
 #define ALINHAMENTO 16
@@ -76,6 +77,11 @@ void *alocar(tamanho_t bytes)
 
     for (int tentativa = 0; tentativa < 2; tentativa++) {
         for (bloco_t *atual = lista; atual; atual = atual->proximo) {
+            if ((u64)atual < 0x100000 || (u64)atual >= 0x40000000) {
+                serial_printf("[monte] CORRUPCAO heap: atual=%p lista=%p bytes=%u\n",
+                              atual, lista, (u32)bytes);
+                return NULO;
+            }
             if (!atual->livre || atual->tamanho < bytes)
                 continue;
             /* divide o bloco quando sobra espaço suficiente */
@@ -118,6 +124,10 @@ void liberar(void *ponteiro)
 
     /* junta blocos livres vizinhos */
     for (bloco_t *atual = lista; atual; atual = atual->proximo) {
+        if ((u64)atual < 0x100000 || (u64)atual >= 0x40000000) {
+            serial_printf("[monte] CORRUPCAO heap (liberar): atual=%p lista=%p\n", atual, lista);
+            return;
+        }
         if (atual->livre && atual->proximo && atual->proximo->livre) {
             atual->tamanho += atual->proximo->tamanho + sizeof(bloco_t);
             atual->proximo = atual->proximo->proximo;
