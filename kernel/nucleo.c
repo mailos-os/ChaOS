@@ -84,6 +84,9 @@ void kmain(informacao_boot_t *info)
     /* --- vídeo e entrada --- */
     video_iniciar(info->framebuffer, info->largura, info->altura, info->pitch,
                   info->bits_por_pixel);
+    serial_printf("[nucleo] fb=%x pitch=%u %ux%u bpp=%u\n",
+                  (u32)info->framebuffer, info->pitch, info->largura, info->altura,
+                  info->bits_por_pixel);
     teclado_iniciar();
     mouse_definir_limites((int)video_largura(), (int)video_altura());
     mouse_iniciar();

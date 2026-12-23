@@ -90,7 +90,7 @@ static void arquivos_iniciar(janela_t *j)
     e->modo_salvar = 0;
     e->modo_mover = 0;
     e->versao_vista = arquivos_versao;
-    texto_copiar(e->caminho, "/");
+    texto_copiar(e->caminho, "/usuario");
     if (j->argumento[0] == 's' && j->argumento[1] == 'a' && j->argumento[2] == 'l' &&
         j->argumento[3] == 'v' && j->argumento[4] == 'a' && j->argumento[5] == 'r' &&
         j->argumento[6] == ':') {

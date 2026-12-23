@@ -16,10 +16,20 @@ void video_iniciar(u64 endereco, u32 largura, u32 altura, u32 passo_bytes, u32 b
     vi.passo_tela = (int)(passo_bytes / vi.bytes_por_pixel);
     vi.passo = (int)largura;
 
+    /* Diagnóstico: pinta direto no LFB (confirma que o framebuffer aparece). */
+    for (int y = 0; y < vi.altura; y++) {
+        u32 *linha = vi.tela + (tamanho_t)y * vi.passo_tela;
+        u32 cor = 0xFF103828;
+        if (y < vi.altura / 3) cor = 0xFF1E6A4A;
+        else if (y < vi.altura * 2 / 3) cor = 0xFF0E2A20;
+        linha[0] = cor; linha[1] = cor; linha[2] = cor;
+        for (int x = 0; x < vi.largura; x++) linha[x] = cor;
+    }
+
     u32 *buffer = alocar((tamanho_t)largura * altura * sizeof(u32));
     if (buffer) {
         vi.pixels = buffer;
-        memoria_preencher(buffer, 0, (tamanho_t)largura * altura * sizeof(u32));
+        for (u32 _i = 0; _i < (u32)largura * (u32)altura; _i++) buffer[_i] = 0xFF103828;
     } else {
         /* sem memória para o buffer traseiro: desenha direto na tela */
         vi.pixels = vi.tela;

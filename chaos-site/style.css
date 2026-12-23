@@ -82,6 +82,11 @@ code, pre { font-family: "IBM Plex Mono", ui-monospace, monospace; }
   font-size: 1.4rem;
   filter: drop-shadow(0 0 12px #50dca088);
 }
+.logo-img {
+  display: block;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 0 10px #50dca055);
+}
 .suave { color: var(--texto-suave); font-weight: 500; }
 .nav {
   display: flex;
@@ -121,6 +126,23 @@ code, pre { font-family: "IBM Plex Mono", ui-monospace, monospace; }
   max-width: var(--max);
   margin: 0 auto;
   padding: 56px 24px 24px;
+}
+.hero-logo-wrap {
+  margin-bottom: 18px;
+}
+.hero-logo {
+  display: block;
+  width: 120px;
+  height: 120px;
+  filter: drop-shadow(0 0 28px #50dca050) drop-shadow(0 10px 30px #00000055);
+  animation: flutuar 6s ease-in-out infinite;
+}
+@keyframes flutuar {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-logo { animation: none; }
 }
 .etiqueta {
   display: inline-block;

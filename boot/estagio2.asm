@@ -35,12 +35,17 @@ ORG 0x7E00
 %define LIMITE_VARREDURA 0x04000000    ; 64 MiB
 
 inicio_estagio2:
+    jmp short .real
+    nop
+    db 'CHS2'                       ; marcador para o estágio 1
+.real:
     cli
     xor ax, ax
     mov ds, ax
     mov es, ax
     mov ss, ax
     mov sp, 0x7C00
+    cld
     sti
     mov [unidade_boot], dl
 
@@ -156,6 +161,24 @@ imprimir_hex16_serial:                  ; AX em hexadecimal
     call imprimir_hex_serial
     pop ax
     call imprimir_hex_serial
+    ret
+
+imprimir_tela:                          ; DS:SI = cadeia terminada em zero (BIOS)
+    push ax
+    push bx
+    push si
+.tela_proximo:
+    lodsb
+    test al, al
+    jz .tela_fim
+    mov ah, 0x0E
+    mov bx, 0x0007
+    int 0x10
+    jmp .tela_proximo
+.tela_fim:
+    pop si
+    pop bx
+    pop ax
     ret
 
 ; ---------------------------------------------------------------------------
@@ -546,6 +569,8 @@ configurar_vbe:
     xor ax, ax
     mov es, ax
 
+    ; pedir informações VBE2 (algumas BIOSes exigem a assinatura)
+    mov dword [CTRL_VBE], 'VBE2'
     mov ax, 0x4F00
     mov di, CTRL_VBE
     int 0x10
@@ -595,17 +620,13 @@ configurar_vbe:
     cmp byte [INFO_MODO_VBE + 27], 6     ; modelo "cor direta"
     jne .proximo_modo
 
-    ; resolução mínima de 800x600 e máxima de 1280x800 (a interface se adapta)
+    ; resolução fixa 800x600 para máxima compatibilidade
     mov ax, [INFO_MODO_VBE + 18]
     cmp ax, 800
-    jb .proximo_modo
-    cmp ax, 1280
-    ja .proximo_modo
+    jne .proximo_modo
     mov ax, [INFO_MODO_VBE + 20]
     cmp ax, 600
-    jb .proximo_modo
-    cmp ax, 800
-    ja .proximo_modo
+    jne .proximo_modo
 
     ; escolhe a maior área
     movzx eax, word [INFO_MODO_VBE + 18]
@@ -620,8 +641,35 @@ configurar_vbe:
 .fim_lista:
     mov cx, [melhor_modo]
     cmp cx, 0xFFFF
-    je .falha
+    jne .definir_modo
 
+    ; fallback: tenta modos VBE conhecidos (32 bpp, framebuffer linear)
+    mov si, modos_fallback
+.tentar_fallback:
+    mov cx, [si]
+    cmp cx, 0xFFFF
+    je .falha
+    add si, 2
+    push si
+    xor ax, ax
+    mov es, ax
+    mov ax, 0x4F01
+    mov di, INFO_MODO_VBE
+    int 0x10
+    pop si
+    cmp ax, 0x004F
+    jne .tentar_fallback
+    mov ax, [INFO_MODO_VBE]
+    and ax, 0x0081
+    cmp ax, 0x0081
+    jne .tentar_fallback
+    cmp byte [INFO_MODO_VBE + 25], 32
+    jne .tentar_fallback
+    cmp byte [INFO_MODO_VBE + 27], 6
+    jne .tentar_fallback
+    jmp .definir_modo
+
+.definir_modo:
     xor ax, ax
     mov es, ax
     mov ax, 0x4F01
@@ -640,12 +688,22 @@ configurar_vbe:
     ; --- modo definido com sucesso ---
     mov eax, [INFO_MODO_VBE + 40]
     mov [info_fb], eax
+    test eax, eax
+    jz .falha
     mov ax, [INFO_MODO_VBE + 16]
     mov [info_pitch], ax
     mov ax, [INFO_MODO_VBE + 18]
     mov [info_largura], ax
     mov ax, [INFO_MODO_VBE + 20]
     mov [info_altura], ax
+    ; garante pitch mínimo = largura * 4
+    movzx eax, word [info_largura]
+    shl eax, 2
+    movzx ebx, word [info_pitch]
+    cmp ebx, eax
+    jae .pitch_ok
+    mov [info_pitch], ax
+.pitch_ok:
     pop es
     popa
     ret
@@ -653,6 +711,7 @@ configurar_vbe:
 .falha:
     mov si, msg_erro_vbe
     call imprimir_serial
+    call imprimir_tela
     cli
     hlt
     jmp $
@@ -873,6 +932,7 @@ dap_off:     dw 0
 dap_seg:     dw 0
 dap_lba:     dq 0
 
+modos_fallback:    dw 0x115, 0x118, 0x112, 0xFFFF
 msg_inicio:        db "S2: inicio", 13, 10, 0
 msg_a20:           db "S2: A20 ok", 13, 10, 0
 msg_mapa:          db "S2: mapa de memoria ok", 13, 10, 0

@@ -267,6 +267,7 @@ $(NOME_ISO): build/estagio1_iso.bin build/estagio2.bin build/nucleo.bin build/us
 	@mkdir -p build/iso_conteudo/bibliotecas
 	@cat build/estagio1_iso.bin build/estagio2.bin > build/iso_conteudo/chaos-arranque.mailos
 	@truncate -s 16384 build/iso_conteudo/chaos-arranque.mailos
+	@printf '\105\116\106\062' | dd of=build/iso_conteudo/chaos-arranque.mailos bs=1 seek=16380 count=4 conv=notrunc status=none
 	@cp build/nucleo.bin build/iso_conteudo/chaos-nucleo.mailos
 	@cp build/usuario/init.bin build/iso_conteudo/chaos-interface.mailos
 	@cp build/bibliotecas/texto.bib build/iso_conteudo/bibliotecas/texto.bib
@@ -279,8 +280,9 @@ $(NOME_ISO): build/estagio1_iso.bin build/estagio2.bin build/nucleo.bin build/us
 	@cp build/bibliotecas/syscall.bib build/iso_conteudo/bibliotecas/syscall.bib
 	@echo "  ISO  $@"
 	@$(XORRISO) -as mkisofs -quiet -R -J \
-		-b chaos-arranque.mailos -no-emul-boot -boot-load-size 32 \
+		-b chaos-arranque.mailos -no-emul-boot -boot-load-size 32 -boot-info-table \
 		-o $@ build/iso_conteudo
+	@$(PYTHON) ferramentas/tornar_iso_hibrida_usb.py $@
 	@ls -la $@
 
 # --------------------------------------------------------------------------
