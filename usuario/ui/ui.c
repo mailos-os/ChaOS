@@ -223,8 +223,8 @@ static void atualizar_notificacoes(void)
         redesenho = 1;
         notificacao_animar = 0;
     } else if (notificacoes_quantidade > 0) {
-        /* só animar a barra (atualização parcial da região) */
-        notificacao_animar = 1;
+        /* animação da notificação: redesenho completo (mais seguro) */
+        redesenho = 1;
     }
     ultima_quantidade = notificacoes_quantidade;
 }
@@ -349,11 +349,110 @@ static void cursor_atualizar(void)
 /* --------------------------------------------------------------------------
  * Área de trabalho
  * -------------------------------------------------------------------------- */
-static void geometria_atalho(int indice, int *x, int *y)
+#define MAX_ATALHOS 16
+static int atalho_x[MAX_ATALHOS];
+static int atalho_y[MAX_ATALHOS];
+static int atalho_pos_inicializada;
+static int atalho_selecionado = -1;
+static int atalho_arrastando = -1;
+static int atalho_arrasto_dx;
+static int atalho_arrasto_dy;
+static int atalho_arrasto_moveu;
+static int atalhos(const aplicativo_t *const **lista);
+
+static int atalhos_grade_colunas(int largura_item)
+{
+    int disponivel = (int)video_largura() - 20;
+    int colunas = disponivel / (largura_item + 32);
+    if (colunas < 1) colunas = 1;
+    return colunas;
+}
+
+static int atalhos_grade_linhas(void)
 {
     tema_t *t = tema_atual();
-    *x = 18;
-    *y = 14 + t->altura_barra + indice * 86; /* abaixo da barra do topo */
+    int disponivel = (int)video_altura() - (14 + t->altura_barra) - 20;
+    int linhas = disponivel / 100;
+    if (linhas < 1) linhas = 1;
+    return linhas;
+}
+
+static void atalhos_inicializar_posicoes(void)
+{
+    const aplicativo_t *const *apps;
+    int total = atalhos(&apps);
+    tema_t *t = tema_atual();
+    int largura_item = 88;
+    for (int i = 0; i < total; i++) {
+        int w = medir_texto(apps[i]->nome, 1) + 20;
+        if (w > largura_item) largura_item = w;
+    }
+    int linhas = atalhos_grade_linhas();
+    int colunas = atalhos_grade_colunas(largura_item);
+    int x0 = 18;
+    int y0 = 14 + t->altura_barra;
+    /* preenche por colunas (vertical), quebrando para a próxima coluna */
+    for (int i = 0; i < total && i < MAX_ATALHOS; i++) {
+        int col = i / linhas;
+        int lin = i % linhas;
+        if (col >= colunas) { /* fallback: continua em grade */
+            col = colunas - 1;
+            lin = i % linhas;
+        }
+        atalho_x[i] = x0 + col * (largura_item + 32);
+        atalho_y[i] = y0 + lin * 100;
+    }
+    atalho_pos_inicializada = 1;
+}
+
+static void geometria_atalho(int indice, int *x, int *y)
+{
+    if (!atalho_pos_inicializada)
+        atalhos_inicializar_posicoes();
+    if (indice < 0) indice = 0;
+    if (indice >= MAX_ATALHOS) indice = MAX_ATALHOS - 1;
+    *x = atalho_x[indice];
+    *y = atalho_y[indice];
+}
+
+static void atalho_ajustar_para_grade(int indice)
+{
+    if (indice < 0 || indice >= MAX_ATALHOS) return;
+    const aplicativo_t *const *apps;
+    int total = atalhos(&apps);
+    tema_t *t = tema_atual();
+    int largura_item = 88;
+    for (int i = 0; i < total; i++) {
+        int w = medir_texto(apps[i]->nome, 1) + 20;
+        if (w > largura_item) largura_item = w;
+    }
+    int linhas = atalhos_grade_linhas();
+    int colunas = atalhos_grade_colunas(largura_item);
+    int x0 = 18;
+    int y0 = 14 + t->altura_barra;
+    int melhor_lin = -1;
+    int melhor_col = -1;
+    int melhor_dist = 0x7fffffff;
+    for (int lin = 0; lin < linhas; lin++) {
+        for (int col = 0; col < colunas; col++) {
+            int sx = x0 + col * (largura_item + 32);
+            int sy = y0 + lin * 100;
+            int ocupado = 0;
+            for (int j = 0; j < total && j < MAX_ATALHOS; j++) {
+                if (j == indice) continue;
+                if (atalho_x[j] == sx && atalho_y[j] == sy) { ocupado = 1; break; }
+            }
+            if (ocupado) continue;
+            int dx = atalho_x[indice] - sx;
+            int dy = atalho_y[indice] - sy;
+            int dist = dx * dx + dy * dy;
+            if (dist < melhor_dist) { melhor_dist = dist; melhor_lin = lin; melhor_col = col; }
+        }
+    }
+    if (melhor_lin >= 0) {
+        atalho_x[indice] = x0 + melhor_col * (largura_item + 32);
+        atalho_y[indice] = y0 + melhor_lin * 100;
+    }
 }
 
 /* Atalhos da área de trabalho: todos os aplicativos instalados, na ordem do
@@ -399,7 +498,11 @@ static void desenhar_area_trabalho(superficie_t *s)
             texto_x = item_x + 6;
 
         int sobre = em_retangulo(mouse_x, mouse_y, item_x, y - 2, largura_item, 78);
-        if (sobre)
+        int selecionado = (atalho_selecionado == i);
+        if (selecionado)
+            desenhar_retangulo_arredondado_alfa(s, item_x, y - 2, largura_item, 78, 10,
+                                                t->destaque, 45);
+        else if (sobre)
             desenhar_retangulo_arredondado_alfa(s, item_x, y - 2, largura_item, 78, 10,
                                                 COR_BRANCA, 18);
         desenhar_retangulo_arredondado_alfa(s, x + 4, y + 4, 48, 48, 14, t->superficie_alta, 200);
@@ -579,6 +682,11 @@ static void desenhar_barra_tarefas(superficie_t *s)
 
     int relogio_l = 96;
     int relogio_x = s->largura - relogio_l - 12;
+    int sobre_relogio = em_retangulo(mouse_estado().x, mouse_estado().y,
+                                     relogio_x, y, 100, t->altura_barra);
+    if (sobre_relogio)
+        desenhar_retangulo_arredondado(s, relogio_x, y + 4, 100, t->altura_barra - 8,
+                                      t->raio_botao, t->superficie);
     desenhar_texto(s, relogio_x + 20, y + 10, hora, t->texto, 1);
     desenhar_texto(s, relogio_x + 4, y + 25, data, t->texto_suave, 1);
 }
@@ -670,6 +778,11 @@ static void abrir_app(const aplicativo_t *app)
 {
     janela_criar(app);
     ui_marcar_redesenho();
+}
+
+void ui_abrir_app(const aplicativo_t *app)
+{
+    abrir_app(app);
 }
 
 void ui_abrir_seletor_salvar(janela_t *origem)
@@ -832,24 +945,54 @@ static void tratar_mouse_botao(evento_mouse_t *m)
         ui_marcar_redesenho();
     }
 
-    /* atalhos da área de trabalho (todos os aplicativos instalados) */
-    const aplicativo_t *const *apps;
-    int total_apps = atalhos(&apps);
-    int largura_item = 72;
-    for (int i = 0; i < total_apps; i++) {
-        int w = medir_texto(apps[i]->nome, 1) + 20;
-        if (w > largura_item)
-            largura_item = w;
-    }
-    for (int i = 0; i < total_apps; i++) {
-        int ix, iy;
-        geometria_atalho(i, &ix, &iy);
-        int item_x = ix + 28 - largura_item / 2;
-        if (item_x < 4)
-            item_x = 4;
-        if (em_retangulo(x, y, item_x, iy - 2, largura_item, 78)) {
-            abrir_app(apps[i]);
+    /* atalhos da área de trabalho (só quando o clique não está sobre uma janela) */
+    if (!janela_no_ponto(x, y)) {
+        const aplicativo_t *const *apps;
+        int total_apps = atalhos(&apps);
+        int largura_item = 72;
+        for (int i = 0; i < total_apps; i++) {
+            int w = medir_texto(apps[i]->nome, 1) + 20;
+            if (w > largura_item)
+                largura_item = w;
+        }
+        int clicou_icone = -1;
+        for (int i = 0; i < total_apps; i++) {
+            int ix, iy;
+            geometria_atalho(i, &ix, &iy);
+            int item_x = ix + 28 - largura_item / 2;
+            if (item_x < 4)
+                item_x = 4;
+            if (em_retangulo(x, y, item_x, iy - 2, largura_item, 78)) {
+                clicou_icone = i;
+                break;
+            }
+        }
+        if (clicou_icone >= 0) {
+            if (atalho_selecionado == clicou_icone) {
+                /* já selecionado: abre o app */
+                int abrir = atalho_selecionado;
+                atalho_selecionado = -1;
+                atalho_arrastando = -1;
+                abrir_app(apps[abrir]);
+                return;
+            }
+            /* seleciona e prepara arrasto */
+            atalho_selecionado = clicou_icone;
+            atalho_arrastando = clicou_icone;
+            {
+                int ix, iy;
+                geometria_atalho(clicou_icone, &ix, &iy);
+                atalho_arrasto_dx = x - ix;
+                atalho_arrasto_dy = y - iy;
+            }
+            atalho_arrasto_moveu = 0;
+            ui_marcar_redesenho();
             return;
+        } else {
+            if (atalho_selecionado != -1) {
+                atalho_selecionado = -1;
+                ui_marcar_redesenho();
+            }
         }
     }
 
@@ -963,6 +1106,20 @@ static void processar_mouse_movimento(void)
                 janela_arrastada->x = -janela_arrastada->largura + 60;
         }
         redesenho = 1;
+    } else if (mudou && atalho_arrastando >= 0 && atalho_arrastando < MAX_ATALHOS) {
+        int nx = mouse.x - atalho_arrasto_dx;
+        int ny = mouse.y - atalho_arrasto_dy;
+        tema_t *t = tema_atual();
+        if (ny < t->altura_barra + 4) ny = t->altura_barra + 4;
+        if (nx < 4) nx = 4;
+        if (nx > (int)video_largura() - 40) nx = (int)video_largura() - 40;
+        if (ny > (int)video_altura() - 40) ny = (int)video_altura() - 40;
+        if (nx != atalho_x[atalho_arrastando] || ny != atalho_y[atalho_arrastando]) {
+            atalho_x[atalho_arrastando] = nx;
+            atalho_y[atalho_arrastando] = ny;
+            atalho_arrasto_moveu = 1;
+        }
+        redesenho = 1;
     } else if (mudou) {
         cursor_mudou = 1;
     }
@@ -982,8 +1139,14 @@ void ui_executar(void)
 
         evento_mouse_t mouse_evento;
         while (mouse_ler_evento(&mouse_evento)) {
-            if (mouse_evento.botao == 0 && !mouse_evento.pressionado)
+            if (mouse_evento.botao == 0 && !mouse_evento.pressionado) {
                 janela_arrastada = NULO;
+                if (atalho_arrastando >= 0) {
+                    atalho_ajustar_para_grade(atalho_arrastando);
+                    ui_marcar_redesenho();
+                }
+                atalho_arrastando = -1;
+            }
             tratar_mouse_botao(&mouse_evento);
             redesenho = 1;
         }
@@ -1006,57 +1169,19 @@ void ui_executar(void)
         }
 
         u8 segundo_agora = rtc_segundo();
-        int so_relogio = 0;
         if (segundo_agora != ultimo_segundo) {
             ultimo_segundo = segundo_agora;
-            if (!redesenho && !calendario_aberto)
-                so_relogio = 1; /* só o relógio mudou: atualiza só a barra */
-            else if (!redesenho && calendario_aberto)
-                redesenho = 1; /* popup mostra hora:minuto, precisa redesenhar */
+            if (!redesenho)
+                redesenho = 1; /* relógio mudou: redesenho completo (mais seguro) */
         }
 
-        if (so_relogio && !desligando && !notificacao_animar) {
-            atualizar_barra_relogio();
-        } else if (redesenho && !desligando) {
+        if (redesenho && !desligando) {
             desenhar_tudo();
             video_apresentar();
             redesenho = 0;
             notificacao_animar = 0;
             cursor_fundo_valido = 0; /* a cena inteira foi redesenhada */
             cursor_mudou = 1;
-        } else if (notificacao_animar && !desligando) {
-            /* anima só a barra da notificação: restaura fundo, redesenha a
-             * notificação e apresenta só a região (sem mexer no cursor) */
-            if (notif_fundo_valido) {
-                superficie_t *s = video_trasero();
-                /* se o cursor estiver sobre a região, restaura antes */
-                int cursor_sobre_notif = 0;
-                if (cursor_fundo_valido) {
-                    int cx2 = cursor_fundo_x + cursor_fundo_largura;
-                    int cy2 = cursor_fundo_y + cursor_fundo_altura;
-                    int nx2 = notif_fundo_x + notif_fundo_w;
-                    int ny2 = notif_fundo_y + notif_fundo_h;
-                    if (!(cx2 <= notif_fundo_x || cursor_fundo_x >= nx2 ||
-                          cy2 <= notif_fundo_y || cursor_fundo_y >= ny2))
-                        cursor_sobre_notif = 1;
-                }
-                if (cursor_sobre_notif) {
-                    restaurar_fundo_cursor(s);
-                    cursor_fundo_valido = 0;
-                }
-                restaurar_fundo_notificacao(s);
-                desenhar_notificacoes(s);
-                atenuar_regiao(s, notif_fundo_x, notif_fundo_y, notif_fundo_w, notif_fundo_h);
-                video_apresentar_regiao(notif_fundo_x, notif_fundo_y, notif_fundo_w, notif_fundo_h);
-                if (cursor_sobre_notif)
-                    cursor_mudou = 1;
-            } else {
-                /* fallback: redesenho completo */
-                redesenho = 1;
-            }
-            if (so_relogio)
-                atualizar_barra_relogio();
-            notificacao_animar = 0;
         }
         if (cursor_mudou && !desligando) {
             cursor_atualizar();
@@ -1082,9 +1207,14 @@ int widget_botao(superficie_t *s, int x, int y, int largura, int altura, const c
                  int clicado, int destacado)
 {
     tema_t *t = tema_atual();
+    estado_mouse_t m = mouse_estado();
+    int hover = em_retangulo(m.x, m.y, x, y, largura, altura);
     cor_t fundo = destacado ? t->destaque : (clicado ? t->superficie_alta : t->superficie);
+    if (hover && !destacado)
+        fundo = t->superficie_alta;
     desenhar_retangulo_arredondado(s, x, y, largura, altura, t->raio_botao, fundo);
-    desenhar_contorno_arredondado(s, x, y, largura, altura, t->raio_botao, t->borda);
+    desenhar_contorno_arredondado(s, x, y, largura, altura, t->raio_botao,
+                                  hover ? t->destaque : t->borda);
     int largura_texto = medir_texto(texto, 1);
     desenhar_texto(s, x + (largura - largura_texto) / 2, y + (altura - 8) / 2, texto,
                    destacado ? COR_BRANCA : t->texto, 1);

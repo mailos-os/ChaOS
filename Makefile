@@ -63,15 +63,21 @@ ISO_BIBS := build/bibliotecas/texto.bib build/bibliotecas/formatar.bib \
             build/bibliotecas/sistema_arquivos.bib build/bibliotecas/syscall.bib
 
 # --- espaço do usuário (pilar 3) ---
-USER_FONTES_C := $(shell find usuario -name '*.c' | sort)
+USER_FONTES_C := $(shell find usuario -name '*.c' -not -path 'usuario/launchers/*' | sort)
 USER_FONTES_ASM := $(shell find usuario -name '*.S' | sort)
 USER_OBJETOS := $(patsubst usuario/%.c, build/usuario_obj/%.o, $(USER_FONTES_C)) \
                 $(patsubst usuario/%.S, build/usuario_obj/%.o, $(USER_FONTES_ASM))
+USER_OBJETOS_SEM_INIT := $(filter-out build/usuario_obj/init.o,$(USER_OBJETOS))
+
+# Aplicativos standalone (.mai) - um executável separado por app
+APPS := arquivos configuracoes notas monitor
+APP_MAIS := $(patsubst %, build/aplicativos/%.mai, $(APPS))
+APP_OBJS := $(patsubst %, build/usuario_obj/launchers/%.o, $(APPS))
 
 USER_LIB_TEXTO := build/bibliotecas/usuario/texto.bib
 USER_LIB_FORMATAR := build/bibliotecas/usuario/formatar.bib
 
-.PHONY: tudo nucleo iso limpar usuario bibliotecas
+.PHONY: tudo nucleo iso limpar usuario bibliotecas aplicativos
 
 tudo: iso
 
@@ -215,7 +221,7 @@ build/bibliotecas/usuario/formatar.bib: build/bibliotecas/obj/usuario/formatar.o
 bibliotecas: $(ISO_BIBS) $(USER_LIB_TEXTO) $(USER_LIB_FORMATAR)
 
 # --------------------------------------------------------------------------
-# Espaço do usuário (pilar 3) - binário separado
+# Espaço do usuário (pilar 3) - binário separado (desktop/shell)
 # --------------------------------------------------------------------------
 build/usuario/init.elf: $(USER_OBJETOS) $(USER_LIB_TEXTO) $(USER_LIB_FORMATAR) usuario/link.ld
 	@mkdir -p build/usuario
@@ -228,7 +234,23 @@ build/usuario/init.bin: build/usuario/init.elf
 	@$(OBJCOPY) -O binary $< $@
 	@$(PYTHON) ferramentas/carimbar_cabecalho.py $@
 
-usuario: build/usuario/init.bin
+# --------------------------------------------------------------------------
+# Aplicativos standalone (um executável .mai por app)
+# --------------------------------------------------------------------------
+build/aplicativos/%.elf: build/usuario_obj/launchers/%.o $(USER_OBJETOS_SEM_INIT) $(USER_LIB_TEXTO) $(USER_LIB_FORMATAR) usuario/link.ld
+	@mkdir -p build/aplicativos
+	@echo "  LD   $@"
+	@$(LD) $(USER_LDFLAGS) -o $@ $< $(USER_OBJETOS_SEM_INIT) $(USER_LIB_TEXTO) $(USER_LIB_FORMATAR)
+
+build/aplicativos/%.mai: build/aplicativos/%.elf
+	@mkdir -p build/aplicativos
+	@echo "  BIN  $@"
+	@$(OBJCOPY) -O binary $< $@
+	@$(PYTHON) ferramentas/carimbar_cabecalho.py $@
+
+aplicativos: $(APP_MAIS)
+
+usuario: build/usuario/init.bin $(APP_MAIS)
 
 # --------------------------------------------------------------------------
 # Núcleo (pilar 2)
@@ -262,9 +284,9 @@ build/estagio2.bin: boot/estagio2.asm
 # --------------------------------------------------------------------------
 iso: $(NOME_ISO)
 
-$(NOME_ISO): build/estagio1_iso.bin build/estagio2.bin build/nucleo.bin build/usuario/init.bin $(ISO_BIBS)
+$(NOME_ISO): build/estagio1_iso.bin build/estagio2.bin build/nucleo.bin build/usuario/init.bin $(APP_MAIS) $(ISO_BIBS)
 	@rm -rf build/iso_conteudo
-	@mkdir -p build/iso_conteudo/bibliotecas
+	@mkdir -p build/iso_conteudo/bibliotecas build/iso_conteudo/aplicativos
 	@cat build/estagio1_iso.bin build/estagio2.bin > build/iso_conteudo/chaos-arranque.mailos
 	@truncate -s 16384 build/iso_conteudo/chaos-arranque.mailos
 	@printf '\105\116\106\062' | dd of=build/iso_conteudo/chaos-arranque.mailos bs=1 seek=16380 count=4 conv=notrunc status=none
@@ -278,6 +300,10 @@ $(NOME_ISO): build/estagio1_iso.bin build/estagio2.bin build/nucleo.bin build/us
 	@cp build/bibliotecas/processos.bib build/iso_conteudo/bibliotecas/processos.bib
 	@cp build/bibliotecas/sistema_arquivos.bib build/iso_conteudo/bibliotecas/sistema_arquivos.bib
 	@cp build/bibliotecas/syscall.bib build/iso_conteudo/bibliotecas/syscall.bib
+	@cp build/aplicativos/arquivos.mai build/iso_conteudo/aplicativos/arquivos.mai
+	@cp build/aplicativos/configuracoes.mai build/iso_conteudo/aplicativos/configuracoes.mai
+	@cp build/aplicativos/notas.mai build/iso_conteudo/aplicativos/notas.mai
+	@cp build/aplicativos/monitor.mai build/iso_conteudo/aplicativos/monitor.mai
 	@echo "  ISO  $@"
 	@$(XORRISO) -as mkisofs -quiet -R -J \
 		-b chaos-arranque.mailos -no-emul-boot -boot-load-size 32 -boot-info-table \

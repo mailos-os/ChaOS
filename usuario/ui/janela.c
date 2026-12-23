@@ -9,6 +9,7 @@
 #include "../lib/texto.h"
 #include "../memoria/monte.h"
 #include "../drivers/video.h"
+#include "../drivers/mouse.h"
 
 static janela_t lista[MAX_JANELAS];
 static int quantidade;
@@ -181,6 +182,19 @@ static void desenhar_moldura(superficie_t *s, janela_t *j, int ativa)
     /* botões da janela: fechar, maximizar, minimizar */
     int bx = j->x + j->largura - 24;
     int by = j->y + 9;
+    estado_mouse_t m = mouse_estado();
+    int hover_btn = 0;
+    if (m.y >= by - 2 && m.y <= by + JANELA_LARGURA_BOTAO + 2) {
+        if (m.x >= bx - 2 && m.x < bx + JANELA_LARGURA_BOTAO + 2) hover_btn = 1;
+        else if (m.x >= bx - 24 && m.x < bx - 22 + JANELA_LARGURA_BOTAO + 2) hover_btn = 2;
+        else if (m.x >= bx - 46 && m.x < bx - 44 + JANELA_LARGURA_BOTAO + 2) hover_btn = 3;
+    }
+    if (hover_btn == 1)
+        desenhar_retangulo_arredondado_alfa(s, bx - 3, by - 3, JANELA_LARGURA_BOTAO + 6, JANELA_LARGURA_BOTAO + 6, 4, t->perigo, 40);
+    if (hover_btn == 2)
+        desenhar_retangulo_arredondado_alfa(s, bx - 25, by - 3, JANELA_LARGURA_BOTAO + 6, JANELA_LARGURA_BOTAO + 6, 4, t->destaque, 35);
+    if (hover_btn == 3)
+        desenhar_retangulo_arredondado_alfa(s, bx - 47, by - 3, JANELA_LARGURA_BOTAO + 6, JANELA_LARGURA_BOTAO + 6, 4, t->destaque, 35);
     desenhar_icone(s, bx, by, JANELA_LARGURA_BOTAO, ICONE_FECHAR, t->perigo);
     desenhar_icone(s, bx - 22, by, JANELA_LARGURA_BOTAO, ICONE_MAXIMIZAR, t->texto_suave);
     desenhar_icone(s, bx - 44, by, JANELA_LARGURA_BOTAO, ICONE_MINIMIZAR, t->texto_suave);

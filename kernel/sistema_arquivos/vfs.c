@@ -63,6 +63,7 @@ int vfs_iniciar(void)
     vfs_criar_diretorio("/usuario/notas");
 
     vfs_criar_diretorio("/bibliotecas");
+    vfs_criar_diretorio("/aplicativos");
 
     criar_texto("/chaos-arranque.mailos",
                 "ChaOS - imagem de arranque El Torito (estagio 1 + estagio 2).\n");
@@ -72,6 +73,15 @@ int vfs_iniciar(void)
                 "Nucleo do ChaOS (kernel).\n");
     criar_texto("/chaos-interface.mailos",
                 "Espaco do usuario do ChaOS (interface), carregado pelo bootloader.\n");
+
+    criar_texto("/aplicativos/arquivos.mai",
+                "Aplicativo ChaOS: Arquivos (executavel standalone).\n");
+    criar_texto("/aplicativos/configuracoes.mai",
+                "Aplicativo ChaOS: Configuracoes (executavel standalone).\n");
+    criar_texto("/aplicativos/notas.mai",
+                "Aplicativo ChaOS: Notas (executavel standalone).\n");
+    criar_texto("/aplicativos/monitor.mai",
+                "Aplicativo ChaOS: Monitor do Sistema (executavel standalone).\n");
 
     criar_texto("/bibliotecas/texto.bib",
                 "Biblioteca do sistema ChaOS: texto (strings/memoria).\n");

@@ -4,7 +4,7 @@
 
 - **Nome:** ChaOS
 - **Codinome:** Mailos
-- **Versão:** v0.1 - Compilação 0.4.2026
+- **Versão:** v0.1 - Compilação 0.5.2026
 - **Arquitetura-alvo:** x86_64 (modo longo), inicialização por BIOS + VBE
 - **Idioma da interface:** português brasileiro
 

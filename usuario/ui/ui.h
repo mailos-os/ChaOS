@@ -83,6 +83,7 @@ int ui_brilho(void);
 void ui_definir_brilho(int valor);
 void ui_desligar(void);
 void ui_reiniciar(void);
+void ui_abrir_app(const aplicativo_t *app);
 void ui_abrir_seletor_salvar(janela_t *origem);
 janela_t *ui_janela_salvando(void);
 void ui_limpar_seletor_salvar(void);
