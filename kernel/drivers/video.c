@@ -1,92 +1,60 @@
 /* ==========================================================================
- * ChaOS / Mailos - Driver de vídeo
- * --------------------------------------------------------------------------
- * Usa o framebuffer linear configurado pelo carregador (VBE) e mantém um
- * buffer traseiro na memória do núcleo para desenho sem cintilação.
+ * ChaOS / Mailos - Driver de vídeo (núcleo)
  * ========================================================================== */
 #include "video.h"
 #include "../memoria/monte.h"
 #include "../lib/texto.h"
 
-static video_t dispositivo;
+static video_info_t vi;
 
 void video_iniciar(u64 endereco, u32 largura, u32 altura, u32 passo_bytes, u32 bits_por_pixel)
 {
-    dispositivo.endereco_fisico = endereco;
-    dispositivo.bytes_por_pixel = bits_por_pixel / 8;
-    dispositivo.passo_bytes = passo_bytes;
-    dispositivo.tela = superficie_criar((u32 *)endereco, (int)largura, (int)altura,
-                                        (int)(passo_bytes / (bits_por_pixel / 8)));
+    vi.tela = (u32 *)endereco;
+    vi.largura = (int)largura;
+    vi.altura = (int)altura;
+    vi.bytes_por_pixel = bits_por_pixel / 8;
+    vi.passo_tela = (int)(passo_bytes / vi.bytes_por_pixel);
+    vi.passo = (int)largura;
 
     u32 *buffer = alocar((tamanho_t)largura * altura * sizeof(u32));
     if (buffer) {
-        dispositivo.trasero = superficie_criar(buffer, (int)largura, (int)altura, (int)largura);
+        vi.pixels = buffer;
+        memoria_preencher(buffer, 0, (tamanho_t)largura * altura * sizeof(u32));
     } else {
         /* sem memória para o buffer traseiro: desenha direto na tela */
-        dispositivo.trasero = dispositivo.tela;
+        vi.pixels = vi.tela;
+        vi.passo = vi.passo_tela;
     }
-    limpar_recorte(&dispositivo.trasero);
-    limpar_recorte(&dispositivo.tela);
 }
 
-superficie_t *video_trasero(void)
-{
-    return &dispositivo.trasero;
-}
-
-superficie_t *video_tela(void)
-{
-    return &dispositivo.tela;
-}
+video_info_t *video_info(void) { return &vi; }
 
 void video_apresentar(void)
 {
-    if (dispositivo.trasero.pixels == dispositivo.tela.pixels)
+    if (vi.pixels == vi.tela)
         return;
-    for (int y = 0; y < dispositivo.trasero.altura; y++) {
-        u32 *origem = dispositivo.trasero.pixels + (tamanho_t)y * dispositivo.trasero.passo;
-        u32 *destino = dispositivo.tela.pixels + (tamanho_t)y * dispositivo.tela.passo;
-        memoria_copiar(destino, origem, (tamanho_t)dispositivo.trasero.largura * sizeof(u32));
+    for (int y = 0; y < vi.altura; y++) {
+        u32 *origem = vi.pixels + (tamanho_t)y * vi.passo;
+        u32 *destino = vi.tela + (tamanho_t)y * vi.passo_tela;
+        memoria_copiar(destino, origem, (tamanho_t)vi.largura * sizeof(u32));
     }
 }
 
-/* Copia apenas uma região do buffer traseiro para a tela (usada pelo cursor,
- * evitando redesenhar e copiar a tela inteira a cada movimento do mouse). */
 void video_apresentar_regiao(int x, int y, int largura, int altura)
 {
-    if (dispositivo.trasero.pixels == dispositivo.tela.pixels)
+    if (vi.pixels == vi.tela)
         return;
-
-    if (x < 0) {
-        largura += x;
-        x = 0;
-    }
-    if (y < 0) {
-        altura += y;
-        y = 0;
-    }
-    if (x + largura > dispositivo.tela.largura)
-        largura = dispositivo.tela.largura - x;
-    if (y + altura > dispositivo.tela.altura)
-        altura = dispositivo.tela.altura - y;
-    if (largura <= 0 || altura <= 0)
-        return;
-
+    if (x < 0) { largura += x; x = 0; }
+    if (y < 0) { altura += y; y = 0; }
+    if (x + largura > vi.largura) largura = vi.largura - x;
+    if (y + altura > vi.altura) altura = vi.altura - y;
+    if (largura <= 0 || altura <= 0) return;
     for (int linha = 0; linha < altura; linha++) {
-        u32 *origem = dispositivo.trasero.pixels +
-                      (tamanho_t)(y + linha) * dispositivo.trasero.passo + x;
-        u32 *destino = dispositivo.tela.pixels +
-                       (tamanho_t)(y + linha) * dispositivo.tela.passo + x;
+        u32 *origem = vi.pixels + (tamanho_t)(y + linha) * vi.passo + x;
+        u32 *destino = vi.tela + (tamanho_t)(y + linha) * vi.passo_tela + x;
         memoria_copiar(destino, origem, (tamanho_t)largura * sizeof(u32));
     }
 }
 
-u32 video_largura(void)
-{
-    return (u32)dispositivo.tela.largura;
-}
-
-u32 video_altura(void)
-{
-    return (u32)dispositivo.tela.altura;
-}
+u32 video_largura(void) { return (u32)vi.largura; }
+u32 video_altura(void) { return (u32)vi.altura; }

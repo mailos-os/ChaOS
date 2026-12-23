@@ -26,6 +26,7 @@ ORG 0x7E00
 
 %define MAGIA_ESTAGIO2   0x3254534D
 %define MAGIA_NUCLEO     0x4B534F43    ; "COSK"
+%define MAGIA_USUARIO    0x49535543    ; "CUSI" 
 %define BOOTINFO         0x6000
 %define MAPA_MEM         0x5004
 %define INFO_MODO_VBE    0x4000
@@ -59,6 +60,10 @@ inicio_estagio2:
 
     call carregar_nucleo
     mov si, msg_nucleo
+    call imprimir_serial
+
+    call carregar_usuario
+    mov si, msg_usuario
     call imprimir_serial
 
     call configurar_vbe
@@ -363,9 +368,140 @@ carregar_nucleo:
 .erro_nao_encontrado:
     mov si, msg_erro_nucleo
     call imprimir_serial
+    jmp parar
 parar:
     cli
     hlt
+    jmp parar
+
+; ---------------------------------------------------------------------------
+carregar_usuario:
+    pusha
+    push es
+
+    ; --- detectar a unidade de inicialização e os parâmetros do disco ---
+    call detectar_unidade
+
+    ; --- limite de varredura = min(total de setores, 64MiB / bytes_setor) ---
+    mov eax, LIMITE_VARREDURA
+    xor edx, edx
+    div dword [bytes_setor]
+    mov [limite_setores], eax
+    cmp dword [parametros_disco + 16], 0
+    je .usar_limite
+    ; usa o menor entre o limite e o total informado
+    mov eax, [parametros_disco + 16]
+    cmp eax, [limite_setores]
+    jae .usar_limite
+    mov [limite_setores], eax
+.usar_limite:
+
+    ; --- varredura setor a setor procurando a assinatura do núcleo ---
+    mov dword [setor_atual], 1
+.varrer:
+    mov eax, [setor_atual]
+    mov [dap_lba], eax
+    mov dword [dap_lba + 4], 0
+    mov word [dap_setores], 1
+    mov word [dap_off], 0
+    mov word [dap_seg], BUFFER >> 4
+    mov si, dap
+    mov dl, [unidade_boot]
+    mov ah, 0x42
+    int 0x13
+    jc .erro_leitura
+    mov ax, BUFFER >> 4
+    mov es, ax
+    cmp dword [es:8], MAGIA_USUARIO
+    je .achou
+    xor ax, ax
+    mov es, ax
+    inc dword [setor_atual]
+    mov eax, [setor_atual]
+    cmp eax, [limite_setores]
+    jb .varrer
+    jmp .erro_nao_encontrado
+
+.achou:
+    mov ax, BUFFER >> 4
+    mov es, ax
+    mov edx, [es:16]                     ; tamanho total do núcleo
+    xor ax, ax
+    mov es, ax
+    mov [tamanho_usuario], edx
+    mov eax, [tamanho_usuario]
+    mov ebx, [bytes_setor]
+    add eax, ebx
+    dec eax
+    xor edx, edx
+    div ebx
+    mov [setores_usuario], eax
+    mov eax, [setor_atual]
+    mov [lba_usuario], eax
+
+    ; setores por bloco de transferência = 65536 / bytes_setor
+    mov eax, 65536
+    xor edx, edx
+    div dword [bytes_setor]
+    mov [setores_por_bloco], eax
+
+    mov dword [setor_lido], 0
+.proximo_bloco:
+    mov eax, [setores_usuario]
+    sub eax, [setor_lido]
+    jz .fim_carga
+    mov ebx, [setores_por_bloco]
+    cmp eax, ebx
+    jae .tamanho_bloco
+    mov ebx, eax
+.tamanho_bloco:
+    mov eax, [lba_usuario]
+    add eax, [setor_lido]
+    mov [dap_lba], eax
+    mov dword [dap_lba + 4], 0
+    mov [dap_setores], bx
+    mov word [dap_off], 0
+    mov word [dap_seg], BUFFER >> 4
+    mov si, dap
+    mov dl, [unidade_boot]
+    mov ah, 0x42
+    int 0x13
+    jc .erro_leitura
+
+    mov eax, ebx
+    imul eax, [bytes_setor]
+    mov [bytes_bloco], eax
+
+    mov edi, [setor_lido]
+    imul edi, [bytes_setor]
+    add edi, 0x400000
+    mov ecx, [bytes_bloco]
+    call copiar_para_alto
+
+    add [setor_lido], ebx
+    jmp .proximo_bloco
+
+.fim_carga:
+    pop es
+    popa
+    ret
+
+.erro_leitura:
+    mov si, msg_erro_leitura
+    call imprimir_serial
+    mov al, ah
+    call imprimir_hex_serial
+    mov al, ' '
+    mov dx, 0x3F8
+    out dx, al
+    mov al, [unidade_boot]
+    call imprimir_hex_serial
+    mov si, msg_fim_linha
+    call imprimir_serial
+    jmp parar
+.erro_nao_encontrado:
+    mov si, msg_erro_usuario
+    call imprimir_serial
     jmp parar
 
 ; ---------------------------------------------------------------------------
@@ -547,6 +683,9 @@ preencher_bootinfo:
     mov eax, [tamanho_nucleo]
     mov [BOOTINFO + 40], eax
     mov dword [BOOTINFO + 44], 0
+    mov dword [BOOTINFO + 48], 0x400000    ; usuario_endereco
+    mov eax, [tamanho_usuario]
+    mov [BOOTINFO + 52], eax
     pop es
     popa
     ret
@@ -707,6 +846,9 @@ setor_lido:        dd 0
 setores_por_bloco: dd 0
 bytes_bloco:       dd 0
 tamanho_nucleo:    dd 0
+lba_usuario:       dd 0
+setores_usuario:   dd 0
+tamanho_usuario:   dd 0
 indice_pd:         dd 0
 
 info_fb:      dd 0
@@ -735,6 +877,7 @@ msg_inicio:        db "S2: inicio", 13, 10, 0
 msg_a20:           db "S2: A20 ok", 13, 10, 0
 msg_mapa:          db "S2: mapa de memoria ok", 13, 10, 0
 msg_nucleo:        db "S2: nucleo carregado", 13, 10, 0
+msg_usuario:       db "S2: espaco do usuario carregado", 13, 10, 0
 msg_vbe:           db "S2: VBE configurado", 13, 10, 0
 msg_erro_leitura:  db "S2: erro de leitura do disco (ah/dl): ", 0
 msg_fim_linha:     db 13, 10, 0
@@ -744,4 +887,5 @@ msg_64:            db "S2: 64 bits ok", 13, 10, 0
 lista_unidades:    db 0, 0x9F, 0xE0, 0x80, 0x81, 0xFF
 ptr_unidade:       dw 0
 msg_erro_nucleo:   db "S2: nucleo nao encontrado", 13, 10, 0
+msg_erro_usuario:  db "S2: espaco do usuario nao encontrado", 13, 10, 0
 msg_erro_vbe:      db "S2: VBE indisponivel", 13, 10, 0

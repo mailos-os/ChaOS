@@ -62,12 +62,14 @@ int vfs_iniciar(void)
     vfs_criar_diretorio("/usuario");
     vfs_criar_diretorio("/usuario/notas");
 
-    criar_texto("/boot.bin",
-                "ChaOS - imagem de boot El Torito (estagio 1 + estagio 2).\n");
+    criar_texto("/chaos-arranque.mailos",
+                "ChaOS - imagem de arranque El Torito (estagio 1 + estagio 2).\n");
     criar_texto("/boot.catalog",
                 "Catalogo de boot El Torito gerado na criacao da ISO.\n");
-    criar_texto("/nucleo.bin",
+    criar_texto("/chaos-nucleo.mailos",
                 "Nucleo do ChaOS (kernel).\n");
+    criar_texto("/chaos-interface.mailos",
+                "Espaco do usuario do ChaOS (interface), carregado pelo bootloader.\n");
 
     return 1;
 }

@@ -4,7 +4,7 @@
 
 - **Nome:** ChaOS
 - **Codinome:** Mailos
-- **Versão:** v0.1 - Compilação 0.1.2026
+- **Versão:** v0.1 - Compilação 0.2.2026
 - **Arquitetura-alvo:** x86_64 (modo longo), inicialização por BIOS + VBE
 - **Idioma da interface:** português brasileiro
 
@@ -13,6 +13,8 @@ nenhum ambiente gráfico existente e nenhum componente visual de terceiros.
 Carregador de inicialização, núcleo, memória, processos, sistema de arquivos,
 drivers, biblioteca gráfica, gerenciador de janelas, tema, fonte e aplicativos
 são implementações originais deste projeto.
+
+Arquitetura em **3 pilares**: **bootloader** (`boot/`) → **núcleo** (`kernel/`) → **espaço do usuário** (`usuario/`, interface/apps), com a fronteira feita por chamadas de sistema (`int 0x80`).
 
 
 ## Começando

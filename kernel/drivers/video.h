@@ -1,23 +1,26 @@
 /* ==========================================================================
- * ChaOS / Mailos - Driver de vídeo (framebuffer VBE)
+ * ChaOS / Mailos - Driver de vídeo (framebuffer VBE) - núcleo
+ * --------------------------------------------------------------------------
+ * O núcleo possui o framebuffer e expõe informações/acesso via syscalls.
+ * O desenho (UI) acontece no espaço do usuário.
  * ========================================================================== */
 #ifndef CHAOS_VIDEO_H
 #define CHAOS_VIDEO_H
 
 #include "../tipos.h"
-#include "../ui/grafico.h"
 
 typedef struct {
-    superficie_t tela;      /* superfície visível (framebuffer do hardware) */
-    superficie_t trasero;   /* buffer traseiro (desenho antes de exibir) */
-    u64 endereco_fisico;
+    u32 *pixels;   /* buffer traseiro (desenho) */
+    u32 *tela;     /* framebuffer do hardware */
+    int largura;
+    int altura;
+    int passo;     /* pixels por linha no buffer traseiro */
+    int passo_tela;
     u32 bytes_por_pixel;
-    u32 passo_bytes;
-} video_t;
+} video_info_t;
 
 void video_iniciar(u64 endereco, u32 largura, u32 altura, u32 passo_bytes, u32 bits_por_pixel);
-superficie_t *video_trasero(void);
-superficie_t *video_tela(void);
+video_info_t *video_info(void);
 void video_apresentar(void);
 void video_apresentar_regiao(int x, int y, int largura, int altura);
 u32 video_largura(void);

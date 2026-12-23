@@ -1,11 +1,3 @@
-# Arquivos gerados pela compilação
-build/
-iso/*.iso
-*.o
-*.elf
-*.bin
-*.img
-
 # Ferramentas baixadas localmente
 .ferramentas/
 

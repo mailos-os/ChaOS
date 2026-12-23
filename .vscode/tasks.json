@@ -2,8 +2,8 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "ChaOS: Compilar, gerar ISO e executar no QEMU",
-      "detail": "Tarefa padrão (Ctrl+Shift+B): compila tudo, gera a ISO e abre o sistema.",
+      "label": "ChaOS: Reconstruir do zero, gerar ISO e executar no QEMU",
+      "detail": "Tarefa padrão (Ctrl+Shift+B): limpa tudo, recompila do zero, gera a ISO e abre o sistema.",
       "type": "shell",
       "command": "./scripts/tudo.sh",
       "options": { "cwd": "${workspaceFolder}" },

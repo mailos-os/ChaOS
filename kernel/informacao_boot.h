@@ -22,6 +22,8 @@ typedef struct EMPACOTADO {
     u32 mapa_qtd;
     u32 nucleo_tamanho;
     u32 reservado;
+    u32 usuario_endereco; /* endereço físico onde o init do usuário foi carregado */
+    u32 usuario_tamanho;  /* tamanho do binário do usuário em bytes */
 } informacao_boot_t;
 
 /* Entrada do mapa de memória (E820 da BIOS) */

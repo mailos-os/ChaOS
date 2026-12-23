@@ -718,12 +718,10 @@ void ui_desligar(void)
                    despedida, t->texto, 2);
     video_apresentar();
 
-    /* desligamento ACPI do QEMU (porta 0x604) e, como reserva, parada da CPU */
-    saida_porta16(0x604, 0x2000);
-    saida_porta16(0xB004, 0x2000);
-    desabilitar_interrupcoes();
+    /* desligamento via chamada de sistema (núcleo trata ACPI/QEMU) */
+    sys_chamar(SYS_DESLIGAR, 0, 0, 0, 0, 0);
     for (;;)
-        __asm__ volatile("hlt");
+        sys1(SYS_ESPERAR_MS, 1000);
 }
 
 void ui_reiniciar(void)
@@ -738,15 +736,13 @@ void ui_reiniciar(void)
                    aviso, t->texto, 2);
     video_apresentar();
 
-    /* espera breve (20 tiques ≈ 0,2 s) com a mensagem na tela */
-    u64 inicio = temporizador_tiques();
-    while (temporizador_tiques() - inicio < 20)
-        __asm__ volatile("hlt");
+    /* espera breve (~200ms) com a mensagem na tela */
+    sys1(SYS_ESPERAR_MS, 200);
 
-    saida_porta8(0x64, 0xFE); /* pulso de reset do controlador do teclado */
-    desabilitar_interrupcoes();
+    /* reinício via chamada de sistema */
+    sys_chamar(SYS_REINICIAR, 0, 0, 0, 0, 0);
     for (;;)
-        __asm__ volatile("hlt");
+        sys1(SYS_ESPERAR_MS, 1000);
 }
 
 /* --------------------------------------------------------------------------
@@ -1067,7 +1063,7 @@ void ui_executar(void)
             cursor_mudou = 0;
         }
 
-        escalonar();
+        sys1(SYS_CEDER, 0);
         aguardar_interrupcao();
     }
 }
