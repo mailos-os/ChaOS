@@ -1,0 +1,23 @@
+{
+  "files.associations": {
+    "*.asm": "asm"
+  },
+  "editor.tabSize": 4,
+  "editor.insertSpaces": true,
+  "editor.trimAutoWhitespace": true,
+  "search.exclude": {
+    "build": true,
+    "iso": true,
+    ".ferramentas": true
+  },
+  "files.watcherExclude": {
+    "build/**": true,
+    "iso/**": true,
+    ".ferramentas/**": true
+  },
+  "terminal.integrated.cwd": "${workspaceFolder}",
+  "C_Cpp.default.includePath": [
+    "${workspaceFolder}/kernel",
+    "${workspaceFolder}/build"
+  ]
+}

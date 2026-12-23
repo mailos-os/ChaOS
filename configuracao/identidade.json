@@ -1,0 +1,33 @@
+{
+  "nome": "Aurora",
+  "descricao": "Identidade visual padrão do ChaOS - tons profundos de espaço com aurora azul e violeta.",
+  "cores": {
+    "fundo": "#070B18",
+    "fundo_secundario": "#0E1530",
+    "superficie": "#121A33",
+    "superficie_alta": "#1A2444",
+    "borda": "#2A3761",
+    "texto": "#E8ECFF",
+    "texto_suave": "#93A0C8",
+    "destaque": "#6C8CFF",
+    "destaque_secundario": "#C46CFF",
+    "sucesso": "#4ADE80",
+    "aviso": "#FBBF24",
+    "perigo": "#F87171",
+    "barra_tarefas": "#0A0F1E"
+  },
+  "metricas": {
+    "raio_janela": 12,
+    "raio_botao": 8,
+    "raio_painel": 16,
+    "altura_barra_tarefas": 44,
+    "espaco": 8,
+    "margem": 12,
+    "escala_fonte": 1
+  },
+  "papel_de_parede": {
+    "topo": "#0B1230",
+    "base": "#1B1140",
+    "brilho": "#2C3F8F"
+  }
+}

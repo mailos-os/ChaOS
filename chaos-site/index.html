@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ChaOS / Mailos</title>
+  <meta name="description" content="ChaOS (Mailos) — um sistema operacional experimental, leve e visual, feito do zero.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="bg-orb orb-a"></div>
+  <div class="bg-orb orb-b"></div>
+
+  <header class="topo">
+    <div class="marca">
+      <span class="logo">◈</span>
+      <span class="nome">ChaOS <span class="suave">/ Mailos</span></span>
+    </div>
+    <nav class="nav">
+      <a href="#sobre">Sobre</a>
+      <a href="#recursos">Recursos</a>
+      <a href="#rodar">Como rodar</a>
+      <a class="botao pequeno" href="https://github.com/" id="repo-link">Repositório</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="etiqueta">Sistema operacional experimental</p>
+      <h1>Um pequeno SO.<br><span class="gradiente">Feito do zero.</span></h1>
+      <p class="lead">
+        O <strong>ChaOS</strong> (Mailos) é um sistema operacional hobby escrito em C e Assembly,
+        com interface gráfica própria, sistema de arquivos em memória e boot por ISO — tudo leve,
+        direto e em português.
+      </p>
+      <div class="acoes">
+        <a class="botao" href="#rodar">Rodar no QEMU</a>
+        <a class="botao fantasma" href="#recursos">Ver recursos</a>
+      </div>
+      <div class="meta">
+        <span class="pill">x86_64</span>
+        <span class="pill">ISO El Torito</span>
+        <span class="pill">100% em RAM</span>
+        <span class="pill">UI gráfica</span>
+      </div>
+    </section>
+
+    <section class="preview" aria-label="Prévia da interface">
+      <div class="janela-mock">
+        <div class="janela-barra">
+          <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+          <span class="janela-titulo">monitor.sistema</span>
+        </div>
+        <div class="janela-corpo">
+          <div class="mock-linha"><span class="k">Sistema</span><span class="v">ChaOS v0.1</span></div>
+          <div class="mock-linha"><span class="k">Arquitetura</span><span class="v">x86_64</span></div>
+          <div class="mock-linha"><span class="k">Memória</span><span class="v ok">100% em RAM</span></div>
+          <div class="mock-linha"><span class="k">Boot</span><span class="v">ISO (El Torito)</span></div>
+          <div class="mock-barra"><div class="mock-barra-fill"></div></div>
+          <p class="mock-nota">interface gráfica · tema Aurora · PT-BR</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="sobre" class="bloco">
+      <div class="bloco-titulo">
+        <p class="etiqueta">Sobre</p>
+        <h2>Simples por dentro, vivo por fora.</h2>
+      </div>
+      <p class="texto">
+        O ChaOS nasceu como um projeto de estudo e experimentação: entender um sistema operacional
+        construindo um. Ele inicializa por uma ISO própria, sobe um kernel de 64 bits, gerencia
+        memória e processos, e entrega uma área de trabalho gráfica com janelas, barra de tarefas,
+        notificações e aplicativos — sem depender de disco.
+      </p>
+    </section>
+
+    <section id="recursos" class="bloco">
+      <div class="bloco-titulo">
+        <p class="etiqueta">Recursos</p>
+        <h2>O que já tem no sistema</h2>
+      </div>
+      <div class="grade">
+        <article class="card">
+          <div class="icone">▣</div>
+          <h3>Interface gráfica</h3>
+          <p>Área de trabalho com janelas, barra de tarefas no topo, cursor, calendário e notificações animadas.</p>
+        </article>
+        <article class="card">
+          <div class="icone">◔</div>
+          <h3>Arquivos (MAFS)</h3>
+          <p>Sistema de arquivos em memória com pastas, notas, renomear, mover e excluir — nada toca o disco.</p>
+        </article>
+        <article class="card">
+          <div class="icone">◉</div>
+          <h3>Boot por ISO</h3>
+          <p>Carregador próprio (El Torito) que sobe o núcleo direto da ISO, pronto para rodar no QEMU.</p>
+        </article>
+        <article class="card">
+          <div class="icone">✎</div>
+          <h3>Apps nativos</h3>
+          <p>Arquivos, Notas, Configurações e Monitor do Sistema — feitos para o próprio ChaOS.</p>
+        </article>
+        <article class="card">
+          <div class="icone">☾</div>
+          <h3>Tema Aurora</h3>
+          <p>Identidade visual em tons de espaço com aurora azul e violeta, gerada a partir de configuração.</p>
+        </article>
+        <article class="card">
+          <div class="icone">⚙</div>
+          <h3>Feito do zero</h3>
+          <p>Kernel, drivers, memória, escalonador e UI escritos em C e Assembly, em português.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="rodar" class="bloco">
+      <div class="bloco-titulo">
+        <p class="etiqueta">Como rodar</p>
+        <h2>Suba no QEMU em poucos comandos</h2>
+      </div>
+      <div class="codigo-card">
+        <div class="codigo-topo"><span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span><span>terminal</span></div>
+        <pre><code><span class="c"># compilar a ISO</span>
+make
+
+<span class="c"># executar no QEMU</span>
+./scripts/executar.sh</code></pre>
+      </div>
+      <p class="texto pequeno">Requer <code>gcc</code>, <code>nasm</code>, <code>ld</code>, <code>xorriso</code> e <code>qemu-system-x86_64</code> (ou use os scripts em <code>.ferramentas/</code>).</p>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="marca"><span class="logo">◈</span><span class="nome">ChaOS <span class="suave">/ Mailos</span></span></div>
+    <p>Um sistema operacional experimental feito do zero. <span class="suave">v0.1</span></p>
+  </footer>
+
+  <script>
+    // Ajusta o link do repositório quando publicado no GitHub Pages
+    (function () {
+      var a = document.getElementById('repo-link');
+      var host = location.hostname;
+      if (host.endsWith('github.io')) {
+        var dono = host.split('.')[0];
+        var partes = location.pathname.split('/').filter(Boolean);
+        var repo = partes.length ? partes[0] : (dono + '.github.io');
+        a.href = 'https://github.com/' + dono + '/' + repo;
+      }
+    })();
+  </script>
+</body>
+</html>

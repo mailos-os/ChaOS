@@ -1,0 +1,71 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "ChaOS: Compilar, gerar ISO e executar no QEMU",
+      "detail": "Tarefa padrão (Ctrl+Shift+B): compila tudo, gera a ISO e abre o sistema.",
+      "type": "shell",
+      "command": "./scripts/tudo.sh",
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$gcc"],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "ChaOS: Compilar",
+      "detail": "Compila o carregador e o núcleo e gera a ISO.",
+      "type": "shell",
+      "command": "./scripts/compilar.sh",
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "problemMatcher": ["$gcc"],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "ChaOS: Reconstruir completamente",
+      "detail": "Limpa todos os arquivos gerados e compila do zero.",
+      "type": "shell",
+      "command": "./scripts/reconstruir.sh",
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "problemMatcher": ["$gcc"],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "ChaOS: Executar no QEMU",
+      "detail": "Executa a ISO já compilada no emulador QEMU.",
+      "type": "shell",
+      "command": "./scripts/executar.sh",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "ChaOS: Depurar (QEMU + GDB)",
+      "detail": "Inicia o QEMU parado, esperando conexão do GDB na porta 1234.",
+      "type": "shell",
+      "command": "./scripts/depurar.sh",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "ChaOS: Limpar arquivos gerados",
+      "detail": "Remove build/ e as ISOs geradas.",
+      "type": "shell",
+      "command": "./scripts/limpar.sh",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "ChaOS: Verificar dependências",
+      "detail": "Confere compilador, montador, QEMU, xorriso e Python.",
+      "type": "shell",
+      "command": "./scripts/verificar_dependencias.sh",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    }
+  ]
+}

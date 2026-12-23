@@ -1,0 +1,14 @@
+# Arquivos gerados pela compilação
+build/
+iso/*.iso
+*.o
+*.elf
+*.bin
+*.img
+
+# Ferramentas baixadas localmente
+.ferramentas/
+
+# Configurações locais de editores
+.vscode/local.json
+__pycache__/
